@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PGN Chess</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <section class="board-col">
+      <div class="player" id="top-player"></div>
+      <div id="board" aria-label="Schackbräde"></div>
+      <div class="player" id="bottom-player"></div>
+      <div class="nav">
+        <button id="btn-first" title="Första (Home)">⏮</button>
+        <button id="btn-prev" title="Föregående (←)">◀</button>
+        <button id="btn-next" title="Nästa (→)">▶</button>
+        <button id="btn-last" title="Sista (End)">⏭</button>
+        <button id="btn-flip" title="Vänd brädet (F)">Vänd</button>
+      </div>
+      <div id="status" role="status"></div>
+    </section>
+
+    <aside>
+      <h1>Partier</h1>
+      <select id="game-select"></select>
+      <div class="row">
+        <label>Visa som
+          <select id="display-lang">
+            <option value="sv">Svenska (S L T D)</option>
+            <option value="en">Engelska (N B R Q)</option>
+          </select>
+        </label>
+        <button id="btn-pgn">Ladda ner PGN</button>
+      </div>
+      <ol id="moves"></ol>
+
+      <details>
+        <summary>Klistra in egna drag</summary>
+        <div class="row">
+          <label><input type="radio" name="lang" value="sv" checked> Svenska</label>
+          <label><input type="radio" name="lang" value="en"> Engelska</label>
+        </div>
+        <textarea id="source" rows="8" spellcheck="false"
+                  placeholder="1. e4 c5 2. Sf3 d6 ..."></textarea>
+        <button id="btn-load">Läs in</button>
+      </details>
+      <footer>Pjäser: cburnett av Colin M.L. Burnett (se static/pieces/LICENSE.md)</footer>
+    </aside>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

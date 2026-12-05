@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+
+# Foton av blanketter och skärmdumpar (personuppgifter) hålls utanför git
+examples/*.jpg
+examples/*.jpeg
+examples/*.png
+examples/gui-example/

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "wahlblom-larsson",
+    "file": "parti2.txt",
+    "headers": {
+      "Event": "Division III: ÖSS - Rödeby SK",
+      "Site": "Öland",
+      "Date": "1989.12.10",
+      "Round": "?",
+      "White": "Magnus Wahlblom",
+      "Black": "Roger Larsson",
+      "WhiteElo": "2340",
+      "BlackElo": "1916",
+      "Opening": "Sicilianskt (Najdorf)"
+    }
+  },
+  {
+    "id": "olsson-larsson",
+    "file": "parti1.txt",
+    "headers": {
+      "Event": "InvÖM",
+      "Site": "Öland",
+      "Date": "1991.12.08",
+      "Round": "6",
+      "White": "Conny Olsson",
+      "Black": "Roger Larsson",
+      "WhiteElo": "1896",
+      "BlackElo": "1933",
+      "Opening": "Sicilianskt (Najdorf)"
+    }
+  }
+]
