@@ -58,6 +58,7 @@ def build_game(text: str, lang: str) -> dict:
     error = None
     if res.error_index is not None:
         error = {
+            "kind": res.error_kind,
             "token": res.error_token,
             "ply": res.error_ply,
             "candidates": [to_swedish(c) for c in res.candidates],

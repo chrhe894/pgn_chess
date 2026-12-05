@@ -1,5 +1,21 @@
 [
   {
+    "id": "bergholtz-marcus",
+    "file": "parti3.txt",
+    "headers": {
+      "Event": "?",
+      "Site": "Öland",
+      "Date": "2026.11.15",
+      "Round": "2",
+      "Board": "7",
+      "White": "Karl Bergholtz",
+      "Black": "Marcus T-L",
+      "WhiteElo": "1685",
+      "WhiteTeam": "Rödeby SK",
+      "BlackTeam": "Öland SS"
+    }
+  },
+  {
     "id": "wahlblom-larsson",
     "file": "parti2.txt",
     "headers": {

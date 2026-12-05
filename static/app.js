@@ -217,8 +217,13 @@ function renderStatus() {
     if (g.error) {
       const n = Math.floor(g.san.length / 2) + 1;
       const dots = g.san.length % 2 === 0 ? "." : "...";
-      msg += `\n\nKan inte tolka "${g.error.token}" som drag ${n}${dots}\n` +
-        `Lagliga drag: ${g.error.candidates.join(" ")}`;
+      if (g.error.kind === "ambiguous") {
+        msg += `\n\nTvetydigt drag "${g.error.token}" som drag ${n}${dots}\n` +
+          `Flera pjäser kan gå dit. Skriv vilken, till exempel: ${g.error.candidates.join("  eller  ")}`;
+      } else {
+        msg += `\n\nKan inte tolka "${g.error.token}" som drag ${n}${dots}\n` +
+          `Lagliga drag: ${g.error.candidates.join(" ")}`;
+      }
       el.classList.add("error");
     }
   }

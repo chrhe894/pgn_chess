@@ -46,7 +46,7 @@ Regler:
 - Behåll tecken som x, +, #, 0-0 eller O-O, 0-0-0, = eller bindestreck vid promotering (till exempel d1-D) och Ta-d1. Ta bort anmärkningar som !, ? och ?! från draget (de hör inte till draget).
 - Skribenter blandar ofta ihop liknande tecken (g/q, 1/l, 4/y, a/o/e/c, f/t, S/5). Välj det som är mest rimligt som schackdrag, men sänk confidence när du är osäker.
 - Ge ett objekt per ifylld cell med blankettens tryckta dragnummer, färg (vit eller svart), text och confidence mellan 0 och 1.
-- Hoppa över tomma celler. Om en cell innehåller ett ord som Remi eller uppgivet, skriv ordet som text.
+- Hoppa över tomma celler. Om en cell innehåller ett ord som Remi, uppg (uppgivet) eller ½, skriv ordet som text, exakt som det står.
 - Om en cell inte går att läsa alls, sätt text till null och confidence 0.
 - Läs av uppgifter i huvudet på blanketten (spelare, rating, datum, event/turnering, rond, bord, spelöppning, resultat) till headers. Använd null för det som saknas. Datum skrivs som det står.
 - Text i marginaler och i anmärkningsfältet är inga drag. Sammanfatta den kort i notes."""

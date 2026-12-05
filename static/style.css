@@ -50,6 +50,10 @@ button { cursor: pointer; } button:hover { background: #4a4743; }
 #moves .mv:hover { background: #3d3a37; }
 #moves .mv.cur { background: #5d5a56; font-weight: 700; }
 details summary { cursor: pointer; color: var(--muted); }
+summary.btn-like { display: block; text-align: center; color: var(--text); background: #4b7399;
+                   border-radius: 6px; padding: 10px 12px; font-weight: 600; list-style: none; }
+summary.btn-like::-webkit-details-marker { display: none; }
+summary.btn-like:hover { background: #5a86ae; }
 #upload-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 #upload-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; }
 #upload-form input[type=password], #upload-form select { width: 100%; }

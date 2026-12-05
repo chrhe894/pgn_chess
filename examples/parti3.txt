@@ -1,0 +1,30 @@
+1. e4 c5
+2. Sf3 Sc6
+3. Lc4 e6
+4. O-O a6
+5. a4 d6
+6. b3 Sf6
+7. Te1 g6
+8. Lb2 Lg7
+9. d4 cxd4
+10. Sxd4 O-O
+11. Sd2 e5
+12. Sxc6 bxc6
+13. La3 Te8
+14. Sf3 d5
+15. Ld3 dxe4
+16. Lxe4 Sxe4
+17. Txe4 Lf5
+18. Dxd8 Taxd8
+19. Te2 e4
+20. Tae1 Lc3
+21. Sg5 Lxe1
+22. Txe1 h6
+23. Sh3 Lxh3
+24. gxh3 Td2
+25. c3 Td3
+26. Lb4 Txh3
+27. Kg2 Th4
+28. Te3 f5
+29. f4 exf3 e.p.
+30. uppgivet

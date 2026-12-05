@@ -12,7 +12,6 @@ RESULT_WORDS = {
     "remi": "1/2-1/2",
     "½-½": "1/2-1/2",
     "1/2-1/2": "1/2-1/2",
-    "uppgivet": None,  # resultat beror på vems tur det är
     "1-0": "1-0",
     "0-1": "0-1",
     "*": "*",
@@ -25,10 +24,15 @@ class ParseResult:
     moves: list = field(default_factory=list)   # chess.Move
     sans: list = field(default_factory=list)    # engelska SAN
     result: str = "*"
+    error_kind: str | None = None               # "illegal" eller "ambiguous"
     error_index: int | None = None              # index i tokens
     error_token: str | None = None
     error_ply: int | None = None                # halvdragsnummer (0-baserat)
     candidates: list = field(default_factory=list)  # lagliga drag (SAN) vid fel
+
+
+# Uppgivet: resultat beror på vems tur det är. Vanligast på blanketter är "uppg".
+RESIGN_WORDS = {"uppg", "uppgiv", "uppgivet", "uppgav", "upp", "resign", "resigns", "resigned"}
 
 
 def normalize(token: str, lang: str = "sv") -> str:
@@ -57,33 +61,88 @@ def _piece(letter: str, lang: str) -> str:
     return SV_TO_EN.get(letter, letter)
 
 
+EN_PASSANT = re.compile(r"e\.?\s?p\.?", re.IGNORECASE)
+
+
 def tokenize(text: str) -> list[str]:
-    """Delar upp text i dragtokens. Tar bort dragnummer."""
+    """Delar upp text i dragtokens. Tar bort dragnummer och en passant-tillägg (e.p., ep)."""
     tokens = []
     for raw in text.replace("\n", " ").split():
         if re.fullmatch(r"\d+\.*", raw):          # "12" eller "12."
             continue
         raw = re.sub(r"^\d+\.+", "", raw)         # "12.e4" -> "e4"
+        if EN_PASSANT.fullmatch(raw):             # "e.p." som eget ord
+            continue
+        raw = re.sub(r"(?<=[1-8+#])e\.?p\.?$", "", raw, flags=re.IGNORECASE)  # "exf3e.p."
         if raw:
             tokens.append(raw)
     return tokens
+
+
+LONG_MOVE = re.compile(r"^([a-h][1-8])[-x]?([a-h][1-8])(?:=?([QRBN]))?[+#]?$")
+PROMOTION = {"Q": chess.QUEEN, "R": chess.ROOK, "B": chess.BISHOP, "N": chess.KNIGHT}
+
+
+class AmbiguousMove(ValueError):
+    def __init__(self, options: list[str]):
+        super().__init__("tvetydigt drag")
+        self.options = options
+
+
+def parse_move(board: chess.Board, san: str) -> chess.Move:
+    """Tolkar SAN eller lång notation (e4xf3, e2-e4). Kastar ValueError eller AmbiguousMove."""
+    m = LONG_MOVE.match(san)
+    if m:
+        move = chess.Move(chess.parse_square(m.group(1)), chess.parse_square(m.group(2)),
+                          PROMOTION.get(m.group(3)))
+        if move in board.legal_moves:
+            return move
+        raise ValueError("olagligt drag")
+    try:
+        return board.parse_san(san)
+    except chess.AmbiguousMoveError:
+        raise AmbiguousMove(_ambiguous_options(board, san)) from None
+
+
+def _ambiguous_options(board: chess.Board, san: str) -> list[str]:
+    """Alla lagliga drag som kan avses, skrivna med fullständig ruta (t.ex. Ra1-e1)."""
+    letter = san[0] if san and san[0] in "KQRBN" else None
+    target = re.search(r"([a-h][1-8])", san.replace("x", ""))
+    out = []
+    for mv in board.legal_moves:
+        piece = board.piece_at(mv.from_square)
+        sym = piece.symbol().upper()
+        if letter and sym != letter or not letter and sym != "P":
+            continue
+        if target and chess.square_name(mv.to_square) != target.group(1)[-2:]:
+            continue
+        out.append(f"{'' if sym == 'P' else sym}{chess.square_name(mv.from_square)}-{chess.square_name(mv.to_square)}")
+    return out
 
 
 def play(text: str, lang: str = "sv", fen: str | None = None) -> ParseResult:
     board = chess.Board(fen) if fen else chess.Board()
     res = ParseResult(board=board.copy())
     for i, tok in enumerate(tokenize(text)):
-        low = tok.lower()
+        low = tok.lower().rstrip(".")
+        if low in RESIGN_WORDS:  # den som är vid draget har gett upp
+            res.result = "0-1" if board.turn == chess.WHITE else "1-0"
+            break
         if low in RESULT_WORDS:
-            r = RESULT_WORDS[low]
-            if r is None:  # uppgivet: den som är vid draget förlorar
-                r = "0-1" if board.turn == chess.WHITE else "1-0"
-            res.result = r
+            res.result = RESULT_WORDS[low]
             break
         san = normalize(tok, lang)
         try:
-            move = board.parse_san(san)
+            move = parse_move(board, san)
+        except AmbiguousMove as amb:
+            res.error_kind = "ambiguous"
+            res.error_index = i
+            res.error_token = tok
+            res.error_ply = len(res.moves)
+            res.candidates = amb.options
+            break
         except ValueError:
+            res.error_kind = "illegal"
             res.error_index = i
             res.error_token = tok
             res.error_ply = len(res.moves)
