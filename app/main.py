@@ -4,15 +4,23 @@ Lokalt:   uvicorn app.main:app --reload
 """
 
 import json
+import logging
+import os
+import secrets
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 
 import chess
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app import images, ocr, storage
 from notation import play
+
+log = logging.getLogger("pgn_chess")
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
@@ -95,6 +103,76 @@ class ParseRequest(BaseModel):
 @app.post("/api/parse")
 def parse(req: ParseRequest):
     return build_game(req.text, req.lang)
+
+
+_upload_log: dict[str, deque] = defaultdict(deque)
+UPLOADS_PER_HOUR = int(os.environ.get("UPLOADS_PER_HOUR", "10"))
+
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for")
+    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")
+
+
+def _rate_limit(ip: str):
+    now = time.time()
+    q = _upload_log[ip]
+    while q and now - q[0] > 3600:
+        q.popleft()
+    if len(q) >= UPLOADS_PER_HOUR:
+        raise HTTPException(429, "För många uppladdningar. Försök igen om en stund.")
+    q.append(now)
+
+
+@app.get("/api/upload/status")
+def upload_status():
+    """Talar om för gränssnittet om uppladdning är påslagen."""
+    return {
+        "enabled": bool(os.environ.get("ACCESS_CODE")) and ocr.configured(),
+        "storage": storage.enabled(),
+    }
+
+
+@app.post("/api/upload")
+def upload(
+    request: Request,
+    files: list[UploadFile] = File(...),
+    lang: str = Form("sv"),
+    x_access_code: str = Header(default=""),
+):
+    access = os.environ.get("ACCESS_CODE", "")
+    if not access or not ocr.configured():
+        raise HTTPException(503, "Uppladdning är inte påslagen på servern.")
+    if not secrets.compare_digest(x_access_code.encode(), access.encode()):
+        raise HTTPException(401, "Fel åtkomstkod.")
+    if lang not in ("sv", "en"):
+        raise HTTPException(422, "Ogiltigt språk.")
+    if not 1 <= len(files) <= images.MAX_FILES:
+        raise HTTPException(422, f"Ladda upp 1–{images.MAX_FILES} bilder.")
+    _rate_limit(_client_ip(request))
+
+    try:
+        prepared = [images.prepare(f.file.read(images.MAX_BYTES + 1), f.filename or "bild")
+                    for f in files]
+    except images.ImageError as e:
+        raise HTTPException(422, str(e)) from None
+
+    urls = [storage.save(p) for p in prepared]
+    try:
+        raw = ocr.transcribe(prepared)
+    except Exception:
+        log.exception("OpenAI-tolkning misslyckades")
+        raise HTTPException(502, "Tolkningen misslyckades. Försök igen om en stund.") from None
+
+    text = ocr.moves_to_text(raw["moves"])
+    data = build_game(text, lang)
+    data["headers"] = ocr.pgn_headers(raw["headers"])
+    data["source"] = text
+    data["notes"] = raw.get("notes")
+    data["resultText"] = raw["headers"].get("result_text")
+    data["cells"] = raw["moves"]
+    data["imageUrls"] = [u for u in urls if u]
+    return data
 
 
 @app.get("/healthz")

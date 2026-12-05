@@ -34,6 +34,28 @@
         </label>
         <button id="btn-pgn">Ladda ner PGN</button>
       </div>
+      <details id="upload-box">
+        <summary>Ladda upp protokoll</summary>
+        <form id="upload-form">
+          <p id="upload-disabled" hidden>Uppladdning är inte påslagen på den här servern.</p>
+          <label>Bilder (fram- och baksida, högst 4)
+            <input type="file" id="upload-files" accept="image/jpeg,image/png,image/webp" multiple required>
+          </label>
+          <label>Språk på blanketten
+            <select id="upload-lang">
+              <option value="sv">Svenska (S L T D)</option>
+              <option value="en">Engelska (N B R Q)</option>
+            </select>
+          </label>
+          <label>Åtkomstkod
+            <input type="password" id="upload-code" autocomplete="off" required>
+          </label>
+          <button type="submit" id="btn-upload">Läs av protokollet</button>
+          <small>Bilderna skickas till OpenAI för tolkning och sparas hos Cloudinary. Det kan ta en halv minut.</small>
+        </form>
+        <div id="originals"></div>
+        <p id="notes"></p>
+      </details>
       <ol id="moves"></ol>
 
       <details>

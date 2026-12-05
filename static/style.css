@@ -50,5 +50,14 @@ button { cursor: pointer; } button:hover { background: #4a4743; }
 #moves .mv:hover { background: #3d3a37; }
 #moves .mv.cur { background: #5d5a56; font-weight: 700; }
 details summary { cursor: pointer; color: var(--muted); }
+#upload-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+#upload-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; }
+#upload-form input[type=password], #upload-form select { width: 100%; }
+#upload-form small { color: var(--muted); }
+#originals { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+#originals img { height: 90px; border-radius: 4px; border: 1px solid #4a4743; cursor: zoom-in; }
+#notes { color: var(--muted); font-size: 13px; white-space: pre-wrap; }
+#moves .mv.low { text-decoration: underline wavy #e6a700; text-underline-offset: 3px; }
+#btn-upload[disabled] { opacity: 0.6; cursor: wait; }
 textarea { width: 100%; margin: 8px 0; font-family: Consolas, monospace; }
 footer { color: var(--muted); font-size: 12px; }

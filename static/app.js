@@ -38,14 +38,82 @@ async function parseText() {
     body: JSON.stringify({ text: $("source").value, lang }),
   });
   data.headers = {};
-  setGame(data);
+  setGame(data, { keepOriginals: true });
 }
 
-function setGame(game) {
+const LOW_CONFIDENCE = 0.7;
+
+function setGame(game, { keepOriginals = false } = {}) {
   state.game = game;
   state.ply = game.san.length;
+  // Celler som modellen var osäker på, som halvdragsnummer (1 = vits första drag)
+  state.low = new Set();
+  for (const c of game.cells || []) {
+    if (c.confidence < LOW_CONFIDENCE || !c.text) {
+      state.low.add((c.number - 1) * 2 + (c.color === "white" ? 1 : 2));
+    }
+  }
+  $("notes").textContent = game.notes || "";
+  if (!keepOriginals) clearOriginals();
   renderMoves();
   render();
+}
+
+function clearOriginals() {
+  for (const img of $("originals").querySelectorAll("img")) URL.revokeObjectURL(img.src);
+  $("originals").innerHTML = "";
+}
+
+async function initUpload() {
+  try {
+    const status = await api("/api/upload/status");
+    if (!status.enabled) {
+      $("upload-disabled").hidden = false;
+      for (const el of $("upload-form").querySelectorAll("input, select, button")) el.disabled = true;
+    }
+  } catch { /* lämna formuläret som det är */ }
+  $("upload-code").value = localStorage.getItem("accessCode") || "";
+}
+
+async function uploadFiles(ev) {
+  ev.preventDefault();
+  const files = [...$("upload-files").files];
+  if (!files.length) return;
+  const btn = $("btn-upload");
+  const status = $("status");
+  btn.disabled = true;
+  btn.textContent = "Läser av…";
+  status.classList.remove("error");
+  status.textContent = "Bilderna skickas och tolkas. Det kan ta en halv minut.";
+  try {
+    const form = new FormData();
+    for (const f of files) form.append("files", f);
+    form.append("lang", $("upload-lang").value);
+    const code = $("upload-code").value;
+    const res = await fetch("/api/upload", { method: "POST", body: form, headers: { "X-Access-Code": code } });
+    if (!res.ok) {
+      let detail = `${res.status} ${res.statusText}`;
+      try { detail = (await res.json()).detail || detail; } catch { /* ingen JSON */ }
+      throw new Error(typeof detail === "string" ? detail : "Ogiltig förfrågan.");
+    }
+    localStorage.setItem("accessCode", code);
+    const data = await res.json();
+    $("source").value = data.source;
+    setGame(data);
+    for (const f of files) {
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(f);
+      img.alt = f.name;
+      img.onclick = () => window.open(img.src, "_blank");
+      $("originals").append(img);
+    }
+  } catch (e) {
+    status.classList.add("error");
+    status.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Läs av protokollet";
+  }
 }
 
 // ---------- Rendering ----------
@@ -122,7 +190,7 @@ function renderMoves() {
     for (const j of [i, i + 1]) {
       const span = document.createElement("span");
       if (j < sans.length) {
-        span.className = "mv";
+        span.className = "mv" + (state.low && state.low.has(j + 1) ? " low" : "");
         span.dataset.ply = j + 1;
         span.textContent = sans[j];
         span.onclick = () => go(j + 1);
@@ -194,6 +262,7 @@ $("btn-next").onclick = () => go(state.ply + 1);
 $("btn-last").onclick = () => go(Infinity);
 $("btn-flip").onclick = () => { state.flipped = !state.flipped; render(); };
 $("btn-pgn").onclick = downloadPgn;
+$("upload-form").onsubmit = uploadFiles;
 $("btn-load").onclick = () => parseText().catch((e) => { $("status").textContent = e.message; });
 $("display-lang").onchange = (e) => { state.lang = e.target.value; renderMoves(); render(); };
 
@@ -206,4 +275,5 @@ document.addEventListener("keydown", (e) => {
   else if (e.key.toLowerCase() === "f") { state.flipped = !state.flipped; render(); }
 });
 
+initUpload();
 init().catch((e) => { $("status").textContent = "Kunde inte läsa partier: " + e.message; });
