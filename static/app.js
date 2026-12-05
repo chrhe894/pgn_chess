@@ -37,7 +37,8 @@ async function parseText() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: $("source").value, lang }),
   });
-  data.headers = {};
+  // Behåll uppgifterna (namn, datum m.m.) när bara dragen rättas
+  data.headers = { ...(state.game ? state.game.headers : {}) };
   setGame(data, { keepOriginals: true });
 }
 
@@ -54,9 +55,61 @@ function setGame(game, { keepOriginals = false } = {}) {
     }
   }
   $("notes").textContent = game.notes || "";
+  game.headers = game.headers || {};
+  fillMeta();
   if (!keepOriginals) clearOriginals();
   renderMoves();
   render();
+}
+
+function fillMeta() {
+  const h = state.game.headers;
+  for (const el of document.querySelectorAll("#meta-form [data-h]")) {
+    el.value = h[el.dataset.h] || "";
+  }
+}
+
+function onMetaInput(e) {
+  const el = e.target.closest("[data-h]");
+  if (!el || !state.game) return;
+  const v = el.value.trim();
+  if (v) state.game.headers[el.dataset.h] = v;
+  else delete state.game.headers[el.dataset.h];
+  renderPlayers();
+}
+
+function buildPgn() {
+  const g = state.game;
+  const tags = { Event: "?", Site: "?", Date: "????.??.??", Round: "?", White: "?", Black: "?", ...g.headers };
+  tags.Result = g.headers.Result || g.result || "*";
+  let out = "";
+  for (const [k, v] of Object.entries(tags)) out += `[${k} "${String(v).replace(/\\/g, "").replace(/"/g, "'")}"]\n`;
+  const parts = [];
+  g.san.forEach((s, i) => parts.push(i % 2 === 0 ? `${i / 2 + 1}. ${s}` : s));
+  return { pgn: out + "\n" + parts.join(" ") + " " + tags.Result + "\n", tags };
+}
+
+function fileName(tags, ext) {
+  return `${(tags.White + "-" + tags.Black).replace(/[^\w-]+/g, "_")}.${ext}`;
+}
+
+function saveFile(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Varnar om partiet har ett drag som inte gick att tolka
+function exportOk() {
+  const g = state.game;
+  if (!g || !g.san.length) return false;
+  if (g.error) {
+    return confirm(`Partiet innehåller ett drag som inte kunde tolkas ("${g.error.token}").\n` +
+      `Exporten tar med dragen fram till och med drag ${g.san.length}. Fortsätta?`);
+  }
+  return true;
 }
 
 function clearOriginals() {
@@ -243,21 +296,27 @@ function go(ply) {
 }
 
 function downloadPgn() {
+  if (!exportOk()) return;
+  const { pgn, tags } = buildPgn();
+  saveFile(fileName(tags, "pgn"), pgn, "application/x-chess-pgn");
+}
+
+async function copyPgn() {
+  if (!exportOk()) return;
+  const btn = $("btn-copy");
+  try {
+    await navigator.clipboard.writeText(buildPgn().pgn);
+    btn.textContent = "Kopierat ✓";
+  } catch {
+    btn.textContent = "Kunde inte kopiera";
+  }
+  setTimeout(() => { btn.textContent = "Kopiera PGN"; }, 2000);
+}
+
+function downloadText() {
   const g = state.game;
   if (!g) return;
-  const tags = { Event: "?", Site: "?", Date: "????.??.??", Round: "?", White: "?", Black: "?", ...g.headers };
-  tags.Result = g.result || "*";
-  let out = "";
-  for (const [k, v] of Object.entries(tags)) out += `[${k} "${String(v).replace(/"/g, "'")}"]\n`;
-  out += "\n";
-  const parts = [];
-  g.san.forEach((s, i) => parts.push(i % 2 === 0 ? `${i / 2 + 1}. ${s}` : s));
-  out += parts.join(" ") + " " + tags.Result + "\n";
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([out], { type: "application/x-chess-pgn" }));
-  a.download = `${(tags.White + "-" + tags.Black).replace(/[^\w-]+/g, "_")}.pgn`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  saveFile(fileName(buildPgn().tags, "txt"), $("source").value || g.san.join(" "), "text/plain");
 }
 
 // ---------- Händelser ----------
@@ -267,6 +326,9 @@ $("btn-next").onclick = () => go(state.ply + 1);
 $("btn-last").onclick = () => go(Infinity);
 $("btn-flip").onclick = () => { state.flipped = !state.flipped; render(); };
 $("btn-pgn").onclick = downloadPgn;
+$("btn-copy").onclick = copyPgn;
+$("btn-txt").onclick = downloadText;
+$("meta-form").addEventListener("input", onMetaInput);
 $("upload-form").onsubmit = uploadFiles;
 $("btn-load").onclick = () => parseText().catch((e) => { $("status").textContent = e.message; });
 $("display-lang").onchange = (e) => { state.lang = e.target.value; renderMoves(); render(); };

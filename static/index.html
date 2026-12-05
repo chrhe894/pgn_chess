@@ -56,6 +56,32 @@
         <div id="originals"></div>
         <p id="notes"></p>
       </details>
+      <details id="meta-box">
+        <summary>Partiuppgifter</summary>
+        <div id="meta-form">
+          <label>Vit <input data-h="White"></label>
+          <label>Rating vit <input data-h="WhiteElo" inputmode="numeric"></label>
+          <label>Svart <input data-h="Black"></label>
+          <label>Rating svart <input data-h="BlackElo" inputmode="numeric"></label>
+          <label>Tävling <input data-h="Event"></label>
+          <label>Plats <input data-h="Site"></label>
+          <label>Datum (ÅÅÅÅ.MM.DD) <input data-h="Date" placeholder="2026.11.15" pattern="[0-9?]{4}\.[0-9?]{2}\.[0-9?]{2}"></label>
+          <label>Rond <input data-h="Round"></label>
+          <label>Resultat
+            <select data-h="Result">
+              <option value="">(från partiet)</option>
+              <option value="1-0">1-0 vit vann</option>
+              <option value="0-1">0-1 svart vann</option>
+              <option value="1/2-1/2">½-½ remi</option>
+              <option value="*">* pågår/okänt</option>
+            </select>
+          </label>
+        </div>
+      </details>
+      <div class="row">
+        <button id="btn-copy">Kopiera PGN</button>
+        <button id="btn-txt">Ladda ner text</button>
+      </div>
       <ol id="moves"></ol>
 
       <details>

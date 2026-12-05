@@ -54,6 +54,11 @@ summary.btn-like { display: block; text-align: center; color: var(--text); backg
                    border-radius: 6px; padding: 10px 12px; font-weight: 600; list-style: none; }
 summary.btn-like::-webkit-details-marker { display: none; }
 summary.btn-like:hover { background: #5a86ae; }
+#meta-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+#meta-form label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 12px; }
+#meta-form input, #meta-form select { width: 100%; padding: 6px 8px; background: #3d3a37; color: var(--text);
+                                      border: 1px solid #4a4743; border-radius: 6px; font: inherit; }
+#meta-form input:invalid { border-color: #ff8a80; }
 #upload-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 #upload-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; }
 #upload-form input[type=password], #upload-form select { width: 100%; }
