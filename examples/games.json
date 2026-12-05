@@ -1,5 +1,16 @@
 [
   {
+    "id": "nyhlen-larsson",
+    "file": "Ove_Nyhl_n-Christer_Larsson.txt",
+    "headers": {
+      "Date": "1996.01.23",
+      "Round": "2",
+      "White": "Ove Nyhlén",
+      "Black": "Christer Larsson",
+      "WhiteElo": "1918"
+    }
+  },
+  {
     "id": "bergholtz-marcus",
     "file": "parti3.txt",
     "headers": {
